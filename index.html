@@ -972,7 +972,7 @@
     }
 
     /**
-     * 監聽表單送出：雙重通道寫入 Google 表單統計（Form POST + fetch no-cors）
+     * 監聽表單送出：原生 Form POST 寫入 Google 表單，並保留原版感謝頁面
      */
     document.getElementById('rsvp-form').addEventListener('submit', function(e) {
       const nameVal = document.getElementById('input-name').value.trim();
@@ -1007,28 +1007,16 @@
         document.getElementById('input-dietary-hidden').value = '不克出席';
       }
 
-      // 同時透過 fetch no-cors 傳送一份至 formResponse，確保跨裝置穩定寫入 Google 表單統計
-      try {
-        const formData = new FormData(this);
-        const urlEncoded = new URLSearchParams(formData);
-        fetch(`${GOOGLE_FORM_BASE}/formResponse`, {
-          method: 'POST',
-          mode: 'no-cors',
-          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-          body: urlEncoded.toString()
-        }).catch(() => {});
-      } catch (err) {}
-
+      // 先同步切換至原版感謝頁面，避免 ChatGPT 預覽環境的延遲計時器
+      // 或背景 iframe 載入限制，導致畫面沒有切換；表單仍以原生 POST
+      // 送往 Google Form，target 指向隱藏 iframe，不會離開婚禮頁面。
       const submitBtn = document.getElementById('btn-submit');
       const submitText = document.getElementById('btn-submit-text');
       submitBtn.disabled = true;
       submitText.textContent = '資料傳送中...';
 
-      setTimeout(() => {
-        showConfirmationCard();
-        submitBtn.disabled = false;
-        submitText.textContent = '送出出席回覆';
-      }, 650);
+      showConfirmationCard();
+      submitText.textContent = '已送出回覆';
     });
 
     /**
@@ -1057,7 +1045,7 @@
       document.getElementById('rsvp-form-container').classList.add('hidden');
       document.getElementById('rsvp-success-container').classList.remove('hidden');
       document.getElementById('rsvp').scrollIntoView({ behavior: 'smooth', block: 'start' });
-      showToast('出席回覆已成功送出！');
+      showToast('感謝您的回覆！');
     }
 
     /**
